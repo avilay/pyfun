@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import wraps
 from typing import Callable
 
 
@@ -49,3 +50,25 @@ def maybe[T](optional: T | None) -> Maybe[T]:
 
 def ensure(cond: bool) -> Maybe[bool]:
     return Some(True) if cond else Nothing()
+
+
+def wrap_exc[**P, R](
+    func: Callable[P, R],
+    exception: type[Exception],
+    *others: type[Exception],
+) -> Callable[P, Maybe[R]]:
+    """Returns a version of func that gives Nothing() instead of raising.
+
+    Only the listed exception types are caught, so any other exception still
+    propagates. A successful result is wrapped in Some.
+    """
+    caught = (exception, *others)
+
+    @wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> Maybe[R]:
+        try:
+            return Some(func(*args, **kwargs))
+        except caught:
+            return Nothing()
+
+    return wrapper
