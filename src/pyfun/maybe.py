@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from functools import wraps
-from typing import Callable
+from typing import Callable, final
 
 
+@final
 @dataclass(frozen=True, slots=True)
 class Some[T]:
     value: T
@@ -16,6 +17,10 @@ class Some[T]:
     def then[U](self, func: Callable[[], Maybe[U]]) -> Maybe[U]:
         return func()
 
+    def filter(self, pred: Callable[[T], bool]) -> Maybe[T]:
+        """Keeps this value if pred returns True for it, otherwise gives Nothing()."""
+        return self if pred(self.value) else Nothing[T]()
+
     def value_or(self, default: T) -> T:
         return self.value
 
@@ -23,6 +28,7 @@ class Some[T]:
         return self.value
 
 
+@final
 @dataclass(frozen=True, slots=True)
 class Nothing[T]:
     def map[U](self, func: Callable[[T], U]) -> Nothing[U]:
@@ -33,6 +39,10 @@ class Nothing[T]:
 
     def then[U](self, func: Callable[[], Maybe[U]]) -> Nothing[U]:
         return Nothing()
+
+    def filter(self, pred: Callable[[T], bool]) -> Nothing[T]:
+        """Returns Nothing() without calling pred."""
+        return self
 
     def value_or(self, default: T) -> T:
         return default
