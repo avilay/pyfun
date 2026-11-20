@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from functools import wraps
-from typing import Callable, final
+from typing import Any, Callable, cast, final
 
 
 @final
@@ -27,6 +27,11 @@ class Some[T]:
     def to_optional(self) -> T:
         return self.value
 
+    @property
+    def dot(self) -> Dot[T]:
+        """Starts a ?.-style chain of attribute accesses and calls. See Dot."""
+        return Dot(self)
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -50,8 +55,49 @@ class Nothing[T]:
     def to_optional(self) -> None:
         return None
 
+    @property
+    def dot(self) -> Dot[T]:
+        """Starts a ?.-style chain of attribute accesses and calls. See Dot."""
+        return Dot(self)
+
 
 type Maybe[T] = Some[T] | Nothing[T]
+
+
+def _lift(result: object) -> Maybe[Any]:
+    if isinstance(result, (Some, Nothing)):
+        return result  # pyright: ignore[reportUnknownVariableType]
+    return maybe(result)
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class Dot[T]:
+    """An untyped proxy that forwards attribute access and calls into a Maybe.
+
+    Each step decides between map and bind for you:
+      * a plain value v becomes Some(v)
+      * None becomes Nothing()
+      * a Maybe that is returned is passed through unchanged (not nested)
+    Once the chain is Nothing, later steps are skipped. Call maybe() to get
+    the Maybe back. Dunder names are not forwarded, so operators like + and []
+    do not work through the proxy.
+    """
+
+    _m: Maybe[T]
+
+    def __getattr__(self, name: str) -> Dot[Any]:
+        if name.startswith("__") and name.endswith("__"):
+            raise AttributeError(name)
+        return Dot(self._m.bind(lambda v: _lift(getattr(v, name))))
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Dot[Any]:
+        return Dot(
+            self._m.bind(lambda f: _lift(cast(Callable[..., object], f)(*args, **kwargs)))
+        )
+
+    def maybe(self) -> Maybe[T]:
+        return self._m
 
 
 def maybe[T](optional: T | None) -> Maybe[T]:

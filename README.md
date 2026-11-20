@@ -21,6 +21,53 @@ There is no point implementing `pure` for a single type, so it is omitted. I hav
 * `value_or`: Unwraps the `Maybe` value if it exists otherwise returns the default passed in with this function.
 * `to_optional`: Unwraps the `Maybe` value if it exists, otherwise returns `None`.
 
+## The `dot` Proxy
+
+`dot` is a property on `Some` and `Nothing` that lets me call attributes and methods of the wrapped value directly, instead of going through `map` or `bind`. It works like the `?.` operator in other languages. `maybe()` ends the chain and gives back a regular `Maybe`.
+
+```python
+city = maybe(user).dot.address.city.strip().maybe()   # Maybe[str]
+```
+
+Each step in the chain decides between `map` and `bind` on its own, based on what the step returns:
+
+| Step returns | Result |
+|---|---|
+| a raw value `v` | `Some(v)`, like `map` |
+| `None` | `Nothing()` |
+| a wrapped value (`Some(v)` or `Nothing()`) | passed through as is, like `bind`, so it never becomes `Some(Some(v))` |
+
+Once the chain is `Nothing`, every later step is skipped.
+
+### How `__getattr__` and `__call__` work together
+
+Python does not have a single hook for calling a method. `x.m()` means two separate things: get the attribute `x.m`, then call whatever comes back. `Dot` implements those two steps with two dunder methods:
+
+* `__getattr__(name)` handles attribute access. It runs `getattr(value, name)` inside `bind` and returns a new `Dot` with the result.
+* `__call__(*args, **kwargs)` makes the `Dot` object itself callable. It calls the wrapped value with those arguments inside `bind`, and returns a new `Dot` with the result.
+
+So a method call is an attribute access that returns a `Dot` wrapping a bound method, followed by a call on that `Dot`:
+
+```python
+Some(addr).dot.lookup_zip()
+#              ^^^^^^^^^^^   Dot.__getattr__("lookup_zip")
+#                            → Dot(Some(<bound method addr.lookup_zip>))
+#                         ^^ Dot.__call__()
+#                            → calls the bound method and lifts the result
+```
+
+Two consequences of this design:
+
+* `dot` is a property, so it is written without parentheses. `Some(user).dot()` would try to call the `User` object itself.
+* Since `__call__` calls any wrapped callable, a wrapped function can be called directly. `maybe(handler).dot(event)` calls `handler(event)`, or gives `Nothing` if `handler` was `None`.
+
+### Trade-offs
+
+* Everything after `dot` is `Any` to the type checker, so mistakes inside the chain are not flagged. Annotating the result of `maybe()` brings type checking back for the code that comes after it.
+* A misspelled attribute raises `AttributeError` when the chain is `Some`, but is silently skipped when the chain is already `Nothing`.
+* Dunder methods are not forwarded, because Python looks up operators on the class and not through `__getattr__`. Operators like `+` and `[]` do not work through the proxy.
+* The proxy's own `maybe` hides an attribute of the same name on the wrapped value.
+
 ## Use Cases
 
 These use cases use the following three helper functions:
