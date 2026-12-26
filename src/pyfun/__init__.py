@@ -11,6 +11,7 @@ from pyfun.maybe import (
     tap,
     typed,
 )
+from pyfun.pipe import Pipe, PipeStart, pipe, value
 from pyfun.result import Fail, FailReason, Ok, Result, result_func, result_value
 
 __all__ = [
@@ -25,6 +26,10 @@ __all__ = [
     "or_none",
     "or_default",
     "typed",
+    "Pipe",
+    "PipeStart",
+    "pipe",
+    "value",
     "Result",
     "Ok",
     "Fail",

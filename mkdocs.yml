@@ -28,10 +28,12 @@ nav:
       - Maybe: maybe.md
       - Result: result.md
       - Iter: iter.md
+      - Pipe: pipe.md
   - API reference:
       - pyfun.maybe: reference/maybe.md
       - pyfun.result: reference/result.md
       - pyfun.iter: reference/iter.md
+      - pyfun.pipe: reference/pipe.md
 
 markdown_extensions:
   - admonition

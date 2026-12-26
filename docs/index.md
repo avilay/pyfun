@@ -1,16 +1,17 @@
 # PyFun
 
-PyFun gives Python two small types for code that has to deal with missing
-values and failures without `None` checks and `try` blocks everywhere, and a
-lazy iterator that works with both:
+PyFun gives Python small, fully typed building blocks for missing values,
+failures, lazy iteration and function composition:
 
 - [`Maybe`](maybe.md): a value that may be missing, `Some(value)` or `Nothing()`.
 - [`Result`](result.md): the outcome of an operation that can fail, `Ok(value)`
   or `Fail(reason)`, where the reason says what went wrong.
 - [`Iter`](iter.md): chainable, lazy iteration whose lookups return a `Maybe`
   and whose `all_some` / `all_ok` apply a function that can fail to every item.
+- [`Pipe`](pipe.md): left-to-right function composition with `>>`, ending with
+  `value()`.
 
-All three are fully typed. They are written to be checked with Pyright in
+All four are fully typed. They are written to be checked with Pyright in
 strict mode, and the type checker tracks which values and failure reasons can
 reach each point in a chain.
 

@@ -1,8 +1,8 @@
 # PyFun
 
 Small, fully typed functional building blocks for Python: `Maybe` for values
-that may be missing, `Result` for operations that can fail, and `Iter` for
-lazy, chainable iteration.
+that may be missing, `Result` for operations that can fail, `Iter` for
+lazy, chainable iteration, and `pipe` for left-to-right function composition.
 
 - **`Maybe[T]`** is `Some(value)` or `Nothing()`. Chain steps without a
   `None` check after each one.
@@ -13,6 +13,8 @@ lazy, chainable iteration.
   `filter_map` and `tap`. Lookups such as `first` and `find` return a
   `Maybe`, and `all_some` / `all_ok` apply a function that can fail to every
   item.
+- **`pipe`** chains plain functions left to right with `>>`, starting with one
+  or more positional arguments and ending with `value()`.
 
 Everything is written to pass Pyright in strict mode.
 
@@ -122,6 +124,19 @@ Iter([1, 8, 12]).find(lambda x: x > 5)                      # Some(8)
 functions) and `all_ok` (for `Result` functions) succeed only if every item
 does, and stop at the first failure.
 
+### Pipe
+
+```python
+from functools import partial
+from pyfun import pipe, tap, value
+
+# f(g(h(x, y, z))) written left to right
+result = pipe(x, y, z) >> h >> tap(print) >> g >> f >> value()
+
+# Higher-order transformations (e.g. JAX)
+grad_loss = pipe(loss) >> partial(jax.grad, argnums=1) >> jax.vmap >> jax.jit >> value()
+```
+
 ## Method names at a glance
 
 `Maybe` and `Result` use the same names for the same ideas:
@@ -141,9 +156,11 @@ The full documentation is in [`docs/`](docs/):
 - [Maybe guide](docs/maybe.md)
 - [Result guide](docs/result.md)
 - [Iter guide](docs/iter.md)
+- [Pipe guide](docs/pipe.md)
 - API reference for [`pyfun.maybe`](docs/reference/maybe.md),
-  [`pyfun.result`](docs/reference/result.md) and
-  [`pyfun.iter`](docs/reference/iter.md), generated from the docstrings when
+  [`pyfun.result`](docs/reference/result.md),
+  [`pyfun.iter`](docs/reference/iter.md) and
+  [`pyfun.pipe`](docs/reference/pipe.md), generated from the docstrings when
   the site is built
 
 To browse the documentation as a website, with the generated API reference:
