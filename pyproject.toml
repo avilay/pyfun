@@ -1,6 +1,6 @@
 [project]
 name = "pyfun-zeromode"
-version = "2.0.0"
+version = "2.1.0"
 description = "Functional programming constructs (Maybe, Pipe) for Python"
 readme = "README.md"
 license = "MIT"
